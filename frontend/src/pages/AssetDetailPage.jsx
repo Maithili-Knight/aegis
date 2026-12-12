@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, BrainCircuit, Play, RefreshCw } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -10,32 +10,43 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { assetsApi, sensorsApi } from "../api/services";
+import { assetsApi, predictionsApi, sensorsApi } from "../api/services";
+import DataTable from "../components/ui/DataTable";
 import { EmptyState, ErrorState, LoadingState } from "../components/ui/States";
 import StatusBadge from "../components/ui/StatusBadge";
+import { useAuth } from "../context/AuthContext";
 
 export default function AssetDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { hasRole } = useAuth();
+  const canRunPrediction = hasRole("ADMIN", "MAINTENANCE_MANAGER");
 
   const [asset, setAsset] = useState(null);
   const [latest, setLatest] = useState([]);
   const [history, setHistory] = useState([]);
+  const [latestPrediction, setLatestPrediction] = useState(null);
+  const [predictionHistory, setPredictionHistory] = useState([]);
   const [selectedSensor, setSelectedSensor] = useState("PS1");
   const [loading, setLoading] = useState(true);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [runningPred, setRunningPred] = useState(false);
+  const [predNotice, setPredNotice] = useState(null);
   const [error, setError] = useState(null);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [assetData, latestData] = await Promise.all([
+      const [assetData, latestData, predHist] = await Promise.all([
         assetsApi.get(id),
         sensorsApi.getLatest(id),
+        predictionsApi.getHistory(id, { limit: 20 }),
       ]);
       setAsset(assetData);
       setLatest(latestData);
+      setPredictionHistory(predHist);
+      setLatestPrediction(predHist[0] || null);
 
       setSelectedSensor((prev) =>
         latestData.some((r) => r.sensor_type === prev)
@@ -73,6 +84,23 @@ export default function AssetDetailPage() {
     loadHistory();
   }, [loadHistory]);
 
+  const handleRunPrediction = async (allowStale = false) => {
+    setRunningPred(true);
+    setPredNotice(null);
+    try {
+      await predictionsApi.run(id, allowStale ? { allow_stale: true } : {});
+      await loadDetail();
+    } catch (err) {
+      setPredNotice({
+        code: err.code,
+        message: err.message || "Prediction failed.",
+        isStale: err.code === "STALE_SENSOR_DATA",
+      });
+    } finally {
+      setRunningPred(false);
+    }
+  };
+
   const chartData = useMemo(
     () =>
       [...history]
@@ -88,8 +116,41 @@ export default function AssetDetailPage() {
     [history]
   );
 
+  const predictionColumns = [
+    {
+      key: "prediction_timestamp",
+      label: "Timestamp (UTC)",
+      render: (r) => new Date(r.prediction_timestamp).toLocaleString(),
+    },
+    {
+      key: "predicted_condition",
+      label: "Condition",
+      render: (r) => <StatusBadge value={r.predicted_condition} />,
+    },
+    {
+      key: "derived_health_score",
+      label: "Health Index",
+      render: (r) => <span className="tabular-nums font-medium">{r.derived_health_score}/100</span>,
+    },
+    {
+      key: "anomaly_status",
+      label: "Anomaly",
+      render: (r) => (
+        <StatusBadge
+          value={r.anomaly_status?.is_anomaly ? r.anomaly_status?.anomaly_type : "NORMAL"}
+        />
+      ),
+    },
+    {
+      key: "data_validity_status",
+      label: "Data Validity",
+      render: (r) => <StatusBadge value={r.data_validity_status} />,
+    },
+    { key: "model_version", label: "Version" },
+  ];
+
   if (loading) {
-    return <LoadingState message="Loading asset profile and sensor history..." />;
+    return <LoadingState message="Loading asset profile, predictions, and sensor history..." />;
   }
 
   if (error) {
@@ -132,15 +193,55 @@ export default function AssetDetailPage() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={loadDetail}
-          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-navy-900 border border-navy-700 hover:bg-navy-800 text-xs font-medium text-slate-200 self-start sm:self-auto"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Refresh</span>
-        </button>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          {canRunPrediction ? (
+            <button
+              type="button"
+              disabled={runningPred}
+              onClick={() => handleRunPrediction(false)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-navy-950 font-semibold text-xs disabled:opacity-60"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>{runningPred ? "Running..." : "Run Prediction"}</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => navigate(`/ai-insights?assetId=${asset.id}`)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-900 border border-navy-700 hover:bg-navy-800 text-xs font-medium text-teal-300"
+          >
+            <BrainCircuit className="w-3.5 h-3.5" />
+            <span>SHAP Insights</span>
+          </button>
+          <button
+            type="button"
+            onClick={loadDetail}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-900 border border-navy-700 hover:bg-navy-800 text-xs font-medium text-slate-200"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
+
+      {predNotice ? (
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs text-amber-100">
+            <p className="font-semibold">{predNotice.code || "Prediction Notice"}</p>
+            <p className="mt-0.5 text-amber-200/80">{predNotice.message}</p>
+          </div>
+          {predNotice.isStale && canRunPrediction ? (
+            <button
+              type="button"
+              onClick={() => handleRunPrediction(true)}
+              className="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-xs font-medium text-amber-100 hover:bg-amber-500/30 self-start sm:self-auto"
+            >
+              Run Anyway (Flag Stale)
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Metadata card */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-navy-900 border border-navy-700 rounded-xl p-4 text-sm">
@@ -162,6 +263,76 @@ export default function AssetDetailPage() {
             {asset.created_at ? new Date(asset.created_at).toLocaleDateString() : "—"}
           </p>
         </div>
+      </div>
+
+      {/* Latest Predictive Health & Anomaly Card */}
+      <div className="bg-navy-900 border border-navy-700 rounded-xl p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <h3 className="text-sm font-semibold text-slate-200">
+            Latest Predictive Health & Anomaly Assessment
+          </h3>
+          {latestPrediction ? (
+            <span className="text-xs text-slate-400">
+              Model {latestPrediction.model_version} ·{" "}
+              {new Date(latestPrediction.prediction_timestamp).toLocaleString()}
+            </span>
+          ) : null}
+        </div>
+
+        {!latestPrediction ? (
+          <EmptyState
+            title="No ML prediction generated yet"
+            description={
+              canRunPrediction
+                ? "Click 'Run Prediction' above to score recent DB sensor telemetry."
+                : "An administrator or maintenance manager can run an ML assessment for this asset."
+            }
+          />
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-3.5 rounded-lg bg-navy-950 border border-navy-800">
+                <p className="text-xs text-slate-400">Predicted Condition</p>
+                <div className="mt-1.5">
+                  <StatusBadge value={latestPrediction.predicted_condition} />
+                </div>
+              </div>
+              <div className="p-3.5 rounded-lg bg-navy-950 border border-navy-800">
+                <p className="text-xs text-slate-400">Derived Health Score</p>
+                <p className="text-xl font-bold text-teal-300 mt-1 tabular-nums">
+                  {latestPrediction.derived_health_score}{" "}
+                  <span className="text-xs text-slate-400 font-normal">/ 100</span>
+                </p>
+              </div>
+              <div className="p-3.5 rounded-lg bg-navy-950 border border-navy-800">
+                <p className="text-xs text-slate-400">Anomaly Status</p>
+                <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+                  <StatusBadge
+                    value={
+                      latestPrediction.anomaly_status?.is_anomaly
+                        ? latestPrediction.anomaly_status?.anomaly_type
+                        : "NORMAL"
+                    }
+                  />
+                  <span className="text-xs text-slate-400 tabular-nums">
+                    score: {latestPrediction.anomaly_status?.anomaly_score}
+                  </span>
+                </div>
+              </div>
+              <div className="p-3.5 rounded-lg bg-navy-950 border border-navy-800">
+                <p className="text-xs text-slate-400">Data Validity</p>
+                <div className="mt-1.5">
+                  <StatusBadge value={latestPrediction.data_validity_status} />
+                </div>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-navy-950/70 border border-navy-800 text-xs text-slate-300 space-y-1">
+              <p>{latestPrediction.explanation}</p>
+              <p className="text-[11px] text-slate-500">{latestPrediction.score_disclaimer}</p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Latest sensor cards */}
@@ -240,6 +411,18 @@ export default function AssetDetailPage() {
             </ResponsiveContainer>
           </div>
         )}
+      </div>
+
+      {/* Prediction History */}
+      <div className="space-y-3">
+        <h3 className="text-sm font-semibold text-slate-200">Prediction History</h3>
+        <DataTable
+          columns={predictionColumns}
+          rows={predictionHistory}
+          loading={false}
+          emptyTitle="No prediction history"
+          emptyDescription="Persisted ML predictions for this asset will appear here."
+        />
       </div>
     </div>
   );

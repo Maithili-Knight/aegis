@@ -3,9 +3,11 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
   Bell,
+  BrainCircuit,
   ClipboardList,
   Cpu,
   LayoutDashboard,
+  ListOrdered,
   LogOut,
   Menu,
   ShieldCheck,
@@ -19,6 +21,8 @@ import StatusBadge from "./ui/StatusBadge";
 const NAV_ITEMS = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, roles: [] },
   { label: "Assets", path: "/assets", icon: Cpu, roles: [] },
+  { label: "Risk Prioritization", path: "/prioritization", icon: ListOrdered, roles: [] },
+  { label: "AI Insights", path: "/ai-insights", icon: BrainCircuit, roles: [] },
   { label: "Sensor Monitoring", path: "/sensors", icon: Activity, roles: [] },
   { label: "Alerts", path: "/alerts", icon: Bell, roles: [] },
   { label: "Work Orders", path: "/work-orders", icon: ClipboardList, roles: [] },

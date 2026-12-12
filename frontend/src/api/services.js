@@ -35,6 +35,10 @@ export const assetsApi = {
     const res = await apiClient.get("/assets", { params });
     return res.data.data.assets;
   },
+  prioritized: async () => {
+    const res = await apiClient.get("/assets/prioritized");
+    return res.data.data;
+  },
   get: async (assetId) => {
     const res = await apiClient.get(`/assets/${assetId}`);
     return res.data.data.asset;
@@ -65,5 +69,39 @@ export const sensorsApi = {
   ingest: async (payload) => {
     const res = await apiClient.post("/sensors/ingest", payload);
     return res.data.data;
+  },
+};
+
+export const predictionsApi = {
+  run: async (assetId, options = {}) => {
+    const res = await apiClient.post(`/predictions/run/${assetId}`, options);
+    return res.data.data;
+  },
+  getHistory: async (assetId, params = {}) => {
+    const res = await apiClient.get(`/predictions/${assetId}`, { params });
+    return res.data.data.predictions;
+  },
+  getLatest: async (assetId) => {
+    const res = await apiClient.get(`/predictions/${assetId}/latest`);
+    return res.data.data.prediction;
+  },
+  getExplanation: async (assetId) => {
+    const res = await apiClient.get(`/predictions/${assetId}/explanation`);
+    return res.data.data.explanation;
+  },
+};
+
+export const alertsApi = {
+  list: async (params = {}) => {
+    const res = await apiClient.get("/alerts", { params });
+    return res.data.data.alerts;
+  },
+  get: async (alertId) => {
+    const res = await apiClient.get(`/alerts/${alertId}`);
+    return res.data.data.alert;
+  },
+  updateStatus: async (alertId, status) => {
+    const res = await apiClient.patch(`/alerts/${alertId}`, { status });
+    return res.data.data.alert;
   },
 };
