@@ -1,0 +1,14 @@
+Flask==3.1.0
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.1.0
+Flask-JWT-Extended==4.7.1
+Flask-CORS==5.0.1
+SQLAlchemy>=2.0.44,<2.1
+psycopg[binary]>=3.2.10,<3.4
+python-dotenv==1.0.1
+requests==2.32.3
+pytest==8.3.4
+numpy>=2.0
+pandas>=2.2
+scikit-learn>=1.5
+joblib>=1.4
