@@ -1,0 +1,16 @@
+from flask import Flask
+
+from app.routes.assets import assets_bp
+from app.routes.auth import auth_bp
+from app.routes.health import health_bp
+from app.routes.sensors import sensors_bp
+from app.routes.users import users_bp
+
+
+def register_blueprints(app: Flask) -> None:
+    """Register all API route blueprints."""
+    app.register_blueprint(health_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(users_bp)
+    app.register_blueprint(assets_bp)
+    app.register_blueprint(sensors_bp)
