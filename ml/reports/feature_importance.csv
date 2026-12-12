@@ -1,0 +1,56 @@
+rank,feature,sensor,stat,physical_quantity,mean_abs_shap_overall,mean_abs_shap_class_0,mean_abs_shap_class_1,mean_abs_shap_class_2
+1,FS1_mean,FS1,mean,Primary Volume Flow cycle mean (l/min),3.160937,4.695724,2.819513,1.967573
+2,SE_rms,SE,rms,Pump Efficiency Factor cycle RMS (%),1.963708,2.084068,0.737406,3.069649
+3,EPS1_max,EPS1,max,Electric Motor Power cycle max (W),0.567332,0.009536,0.583346,1.109114
+4,SE_std,SE,std,Pump Efficiency Factor cycle std (%),0.476915,0.222404,0.794028,0.414314
+5,VS1_range,VS1,range,Pump Vibration cycle range (mm/s),0.182358,0.529044,0.01626,0.00177
+6,VS1_max,VS1,max,Pump Vibration cycle max (mm/s),0.164086,0.046147,0.412071,0.034039
+7,PS1_max,PS1,max,Primary Circuit Pressure 1 cycle max (bar),0.130559,0.06921,0.206096,0.11637
+8,PS2_cv,PS2,cv,Primary Circuit Pressure 2 cycle CV (bar),0.089733,3.4e-05,0.224667,0.044497
+9,PS1_min,PS1,min,Primary Circuit Pressure 1 cycle min (bar),0.062693,0.020261,0.02747,0.140349
+10,FS1_std,FS1,std,Primary Volume Flow cycle std (l/min),0.059836,0.028429,0.049684,0.101394
+11,SE_max,SE,max,Pump Efficiency Factor cycle max (%),0.059466,0.009433,0.055247,0.113717
+12,EPS1_rms,EPS1,rms,Electric Motor Power cycle RMS (W),0.058879,0.002224,0.133755,0.04066
+13,TS4_mean,TS4,mean,Oil Temperature 4 cycle mean (C),0.052146,4e-05,0.144611,0.011787
+14,PS6_cv,PS6,cv,Cooling Line Pressure 6 cycle CV (bar),0.05093,0.000312,0.129349,0.023129
+15,PS3_std,PS3,std,Return / Low-Side Pressure 3 cycle std (bar),0.047038,0.000105,0.127188,0.013821
+16,FS1_max,FS1,max,Primary Volume Flow cycle max (l/min),0.039874,0.0,0.070942,0.048681
+17,PS3_max,PS3,max,Return / Low-Side Pressure 3 cycle max (bar),0.036964,0.002345,0.026732,0.081816
+18,CP_rms,CP,rms,Virtual Cooling Power cycle RMS (kW),0.035876,2.6e-05,0.094823,0.012777
+19,VS1_cv,VS1,cv,Pump Vibration cycle CV (mm/s),0.031193,0.05974,0.025654,0.008186
+20,PS2_std,PS2,std,Primary Circuit Pressure 2 cycle std (bar),0.02993,8.7e-05,0.059495,0.030209
+21,PS3_cv,PS3,cv,Return / Low-Side Pressure 3 cycle CV (bar),0.027832,0.000574,0.002757,0.080165
+22,PS1_std,PS1,std,Primary Circuit Pressure 1 cycle std (bar),0.027419,1.4e-05,0.078964,0.003279
+23,PS5_cv,PS5,cv,Cooling Line Pressure 5 cycle CV (bar),0.015699,4.7e-05,0.027434,0.019618
+24,PS3_rms,PS3,rms,Return / Low-Side Pressure 3 cycle RMS (bar),0.015048,0.007116,0.010355,0.027673
+25,TS1_range,TS1,range,Oil Temperature 1 cycle range (C),0.014957,0.000281,0.000698,0.043892
+26,PS6_std,PS6,std,Cooling Line Pressure 6 cycle std (bar),0.014484,0.000308,0.040316,0.002829
+27,PS6_range,PS6,range,Cooling Line Pressure 6 cycle range (bar),0.014302,0.002473,0.001503,0.038931
+28,PS5_std,PS5,std,Cooling Line Pressure 5 cycle std (bar),0.012722,0.000103,0.030276,0.007787
+29,VS1_mean,VS1,mean,Pump Vibration cycle mean (mm/s),0.012281,3.2e-05,0.034562,0.002248
+30,VS1_min,VS1,min,Pump Vibration cycle min (mm/s),0.010527,0.008516,0.007463,0.015602
+31,TS2_cv,TS2,cv,Oil Temperature 2 cycle CV (C),0.009892,3.6e-05,0.026496,0.003144
+32,TS1_std,TS1,std,Oil Temperature 1 cycle std (C),0.008916,1.2e-05,0.021849,0.004887
+33,TS1_cv,TS1,cv,Oil Temperature 1 cycle CV (C),0.008801,0.000151,0.018646,0.007605
+34,TS3_range,TS3,range,Oil Temperature 3 cycle range (C),0.00844,1.3e-05,0.020083,0.005225
+35,EPS1_range,EPS1,range,Electric Motor Power cycle range (W),0.007838,0.000333,0.011587,0.011594
+36,CE_rms,CE,rms,Virtual Cooling Efficiency cycle RMS (%),0.007692,7.3e-05,0.014543,0.008461
+37,PS2_mean,PS2,mean,Primary Circuit Pressure 2 cycle mean (bar),0.006896,0.001276,0.01585,0.00356
+38,TS2_range,TS2,range,Oil Temperature 2 cycle range (C),0.006506,5.7e-05,0.018729,0.000731
+39,FS2_std,FS2,std,Cooling Volume Flow cycle std (l/min),0.006346,0.000264,0.016298,0.002475
+40,PS1_cv,PS1,cv,Primary Circuit Pressure 1 cycle CV (bar),0.006116,0.000589,0.006897,0.010861
+41,TS3_cv,TS3,cv,Oil Temperature 3 cycle CV (C),0.005601,2.9e-05,0.013624,0.003152
+42,TS2_std,TS2,std,Oil Temperature 2 cycle std (C),0.005486,3.4e-05,0.013447,0.002979
+43,PS5_range,PS5,range,Cooling Line Pressure 5 cycle range (bar),0.004938,4.9e-05,0.011591,0.003174
+44,PS2_max,PS2,max,Primary Circuit Pressure 2 cycle max (bar),0.004681,2.9e-05,0.004972,0.009042
+45,TS4_cv,TS4,cv,Oil Temperature 4 cycle CV (C),0.004143,1.8e-05,0.003335,0.009075
+46,TS3_std,TS3,std,Oil Temperature 3 cycle std (C),0.003983,2.2e-05,0.00725,0.004678
+47,CE_std,CE,std,Virtual Cooling Efficiency cycle std (%),0.003156,0.000131,0.007175,0.002162
+48,FS2_range,FS2,range,Cooling Volume Flow cycle range (l/min),0.002494,5e-06,0.006838,0.000638
+49,TS4_range,TS4,range,Oil Temperature 4 cycle range (C),0.002144,6e-05,0.006324,4.7e-05
+50,CP_cv,CP,cv,Virtual Cooling Power cycle CV (kW),0.00184,8.5e-05,0.00116,0.004273
+51,TS4_std,TS4,std,Oil Temperature 4 cycle std (C),0.001742,6e-06,0.00151,0.003709
+52,CE_cv,CE,cv,Virtual Cooling Efficiency cycle CV (%),0.000672,0.000235,0.000706,0.001074
+53,CP_range,CP,range,Virtual Cooling Power cycle range (kW),0.000657,9.7e-05,0.000452,0.001423
+54,CE_range,CE,range,Virtual Cooling Efficiency cycle range (%),0.000474,1e-05,0.000718,0.000695
+55,CP_std,CP,std,Virtual Cooling Power cycle std (kW),0.000396,3e-06,0.000605,0.000578

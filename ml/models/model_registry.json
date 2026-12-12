@@ -1,0 +1,13 @@
+{
+  "active_version": "v1.0.0",
+  "versions": {
+    "v1.0.0": {
+      "trained_at_utc": "2026-12-12T05:25:45.655164Z",
+      "recommended_model": "hist_gradient_boosting",
+      "recommended_artifact": "models\\v1.0.0\\hist_gradient_boosting.joblib",
+      "cv_oof_macro_f1": 0.9895,
+      "cv_oof_severe_recall": 0.9923,
+      "metadata_path": "models\\v1.0.0\\training_metadata.json"
+    }
+  }
+}

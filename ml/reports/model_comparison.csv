@@ -1,0 +1,13 @@
+model,model_version,evaluation_split,accuracy,macro_precision,macro_recall,macro_f1,precision_class_0,precision_class_1,precision_class_2,recall_class_0,recall_class_1,recall_class_2,severe_leakage_recall,f1_class_0,f1_class_1,f1_class_2
+logistic_regression,v1.0.0,group_cv_5fold_oof,0.9818,0.9747,0.9835,0.9789,0.9979,0.939,0.9873,0.9785,0.9821,0.9898,0.9898,0.9881,0.9601,0.9885
+logistic_regression,v1.0.0,group_cv_5fold_steady,0.9886,0.9881,0.9884,0.9882,0.9957,0.9791,0.9895,0.9915,0.9842,0.9895,0.9895,0.9936,0.9816,0.9895
+logistic_regression,v1.0.0,held_out_test,0.9549,0.9444,0.9647,0.9528,0.9913,0.8522,0.9899,0.9342,0.98,0.98,0.98,0.9619,0.9116,0.9849
+logistic_regression,v1.0.0,held_out_test_steady,0.9818,0.963,0.9867,0.9741,0.9091,0.9899,0.9899,1.0,0.98,0.98,0.98,0.9524,0.9849,0.9849
+random_forest,v1.0.0,group_cv_5fold_oof,0.9875,0.9815,0.9823,0.9818,1.0,0.9844,0.9602,0.998,0.9643,0.9847,0.9847,0.999,0.9742,0.9723
+random_forest,v1.0.0,group_cv_5fold_steady,0.9821,0.9809,0.981,0.9809,1.0,0.9839,0.959,0.9957,0.9632,0.9842,0.9842,0.9979,0.9734,0.9714
+random_forest,v1.0.0,held_out_test,0.9819,0.9744,0.9733,0.9733,1.0,0.934,0.9894,1.0,0.99,0.93,0.93,1.0,0.9612,0.9588
+random_forest,v1.0.0,held_out_test_steady,0.9636,0.9744,0.9733,0.9733,1.0,0.934,0.9894,1.0,0.99,0.93,0.93,1.0,0.9612,0.9588
+hist_gradient_boosting,v1.0.0,group_cv_5fold_oof,0.9926,0.9895,0.9895,0.9895,0.999,0.9922,0.9774,0.999,0.977,0.9923,0.9923,0.999,0.9846,0.9848
+hist_gradient_boosting,v1.0.0,group_cv_5fold_steady,0.9902,0.9898,0.9896,0.9896,0.9979,0.9946,0.9767,0.9979,0.9763,0.9947,0.9947,0.9979,0.9854,0.9857
+hist_gradient_boosting,v1.0.0,held_out_test,0.9797,0.973,0.97,0.9708,0.9959,0.934,0.9892,1.0,0.99,0.92,0.92,0.9979,0.9612,0.9534
+hist_gradient_boosting,v1.0.0,held_out_test_steady,0.9591,0.9585,0.97,0.9634,0.9524,0.934,0.9892,1.0,0.99,0.92,0.92,0.9756,0.9612,0.9534
