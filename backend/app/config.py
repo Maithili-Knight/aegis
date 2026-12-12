@@ -1,5 +1,8 @@
 import os
 from datetime import timedelta
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class BaseConfig:
@@ -17,6 +20,12 @@ class BaseConfig:
         for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
         if origin.strip()
     ]
+
+    ML_MODELS_DIR = os.getenv("AEGIS_ML_MODELS_DIR", str(_REPO_ROOT / "ml" / "models"))
+    ML_MODEL_VERSION = os.getenv("AEGIS_ML_MODEL_VERSION") or None
+    PREDICTION_MAX_STALENESS_SECONDS = int(
+        os.getenv("PREDICTION_MAX_STALENESS_SECONDS", "3600")
+    )
 
 
 class DevelopmentConfig(BaseConfig):

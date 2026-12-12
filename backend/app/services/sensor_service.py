@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.models.alert import Alert
 from app.models.sensor_reading import SensorReading
+from app.services.alert_service import create_or_update_alert
 from app.services.asset_service import get_asset_or_404
 from app.utils.datetime_utils import utc_now
 from app.utils.errors import APIError
@@ -64,15 +65,13 @@ def _maybe_create_threshold_alert(reading: SensorReading) -> Optional[Alert]:
     if alert_reason is None:
         return None
 
-    alert = Alert(
+    alert, created_new = create_or_update_alert(
         asset_id=reading.asset_id,
         alert_type=f"THRESHOLD_{reading.sensor_type}",
         severity=severity,
         description=alert_reason,
-        status="OPEN",
     )
-    db.session.add(alert)
-    return alert
+    return alert if created_new else None
 
 
 def _normalize_single_item(

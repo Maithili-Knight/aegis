@@ -43,6 +43,18 @@ def create_asset():
     )
 
 
+@assets_bp.get("/prioritized")
+@role_required("ADMIN", "MAINTENANCE_MANAGER", "TECHNICIAN")
+def list_prioritized_assets():
+    """Return all assets ranked by transparent maintenance risk priority."""
+    result = asset_service.get_prioritized_assets()
+    return api_success(
+        data=result,
+        message="Prioritized assets retrieved successfully.",
+        meta={"count": len(result["assets"])},
+    )
+
+
 @assets_bp.get("/<int:asset_id>")
 @role_required("ADMIN", "MAINTENANCE_MANAGER", "TECHNICIAN")
 def get_asset(asset_id: int):
