@@ -1,57 +1,180 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { AuthProvider } from "./context/AuthContext";
-import AiInsightsPage from "./pages/AiInsightsPage";
-import AlertsPage from "./pages/AlertsPage";
-import AssetDetailPage from "./pages/AssetDetailPage";
-import AssetsPage from "./pages/AssetsPage";
-import DashboardPage from "./pages/DashboardPage";
-import LoginPage from "./pages/LoginPage";
-import PrioritizationPage from "./pages/PrioritizationPage";
-import RegisterPage from "./pages/RegisterPage";
-import SensorsPage from "./pages/SensorsPage";
-import UsersPage from "./pages/UsersPage";
-import WorkOrdersPage from "./pages/WorkOrdersPage";
+import { LoadingState } from "./components/ui/States";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { RealtimeProvider } from "./context/RealtimeContext";
+import { getDefaultRouteForRole } from "./utils/auth";
+
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const AssetsPage = lazy(() => import("./pages/AssetsPage"));
+const AssetDetailPage = lazy(() => import("./pages/AssetDetailPage"));
+const PrioritizationPage = lazy(() => import("./pages/PrioritizationPage"));
+const AiInsightsPage = lazy(() => import("./pages/AiInsightsPage"));
+const SensorsPage = lazy(() => import("./pages/SensorsPage"));
+const AlertsPage = lazy(() => import("./pages/AlertsPage"));
+const WorkOrdersPage = lazy(() => import("./pages/WorkOrdersPage"));
+const WorkOrderDetailPage = lazy(() => import("./pages/WorkOrderDetailPage"));
+const ThresholdsPage = lazy(() => import("./pages/ThresholdsPage"));
+const ModelGovernancePage = lazy(() => import("./pages/ModelGovernancePage"));
+const UsersPage = lazy(() => import("./pages/UsersPage"));
+
+function PageFallback() {
+  return (
+    <div className="min-h-[50vh] flex items-center justify-center">
+      <LoadingState message="Loading module..." />
+    </div>
+  );
+}
+
+function RoleLandingRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={getDefaultRouteForRole(user?.role)} replace />;
+}
 
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+      <RealtimeProvider>
+        <BrowserRouter>
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-navy-950 flex items-center justify-center">
+              <LoadingState message="Loading AEGIS..." />
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
 
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <Layout />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<Navigate to="/dashboard" replace />} />
-            <Route path="dashboard" element={<DashboardPage />} />
-            <Route path="assets" element={<AssetsPage />} />
-            <Route path="assets/:id" element={<AssetDetailPage />} />
-            <Route path="prioritization" element={<PrioritizationPage />} />
-            <Route path="ai-insights" element={<AiInsightsPage />} />
-            <Route path="sensors" element={<SensorsPage />} />
-            <Route path="alerts" element={<AlertsPage />} />
-            <Route path="work-orders" element={<WorkOrdersPage />} />
             <Route
-              path="users"
+              path="/"
               element={
-                <ProtectedRoute allowedRoles={["ADMIN", "MAINTENANCE_MANAGER"]}>
-                  <UsersPage />
+                <ProtectedRoute>
+                  <Layout />
                 </ProtectedRoute>
               }
-            />
-          </Route>
+            >
+              <Route index element={<RoleLandingRedirect />} />
+              <Route
+                path="dashboard"
+                element={
+                  <Suspense fallback={<PageFallback />}>
+                    <DashboardPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="assets"
+                element={
+                  <Suspense fallback={<PageFallback />}>
+                    <AssetsPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="assets/:id"
+                element={
+                  <Suspense fallback={<PageFallback />}>
+                    <AssetDetailPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="prioritization"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN", "MAINTENANCE_MANAGER"]}>
+                    <Suspense fallback={<PageFallback />}>
+                      <PrioritizationPage />
+                    </Suspense>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="ai-insights"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN", "MAINTENANCE_MANAGER"]}>
+                    <Suspense fallback={<PageFallback />}>
+                      <AiInsightsPage />
+                    </Suspense>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="model-ops"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN", "MAINTENANCE_MANAGER"]}>
+                    <Suspense fallback={<PageFallback />}>
+                      <ModelGovernancePage />
+                    </Suspense>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="sensors"
+                element={
+                  <Suspense fallback={<PageFallback />}>
+                    <SensorsPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="alerts"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN", "MAINTENANCE_MANAGER"]}>
+                    <Suspense fallback={<PageFallback />}>
+                      <AlertsPage />
+                    </Suspense>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="work-orders"
+                element={
+                  <Suspense fallback={<PageFallback />}>
+                    <WorkOrdersPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="work-orders/:id"
+                element={
+                  <Suspense fallback={<PageFallback />}>
+                    <WorkOrderDetailPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="thresholds"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN"]}>
+                    <Suspense fallback={<PageFallback />}>
+                      <ThresholdsPage />
+                    </Suspense>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="users"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN"]}>
+                    <Suspense fallback={<PageFallback />}>
+                      <UsersPage />
+                    </Suspense>
+                  </ProtectedRoute>
+                }
+              />
+            </Route>
 
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
+      </RealtimeProvider>
     </AuthProvider>
   );
 }

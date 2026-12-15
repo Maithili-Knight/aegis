@@ -3,7 +3,30 @@
 @tailwind utilities;
 
 @layer base {
-  body {
-    @apply bg-navy-950 text-slate-100 font-sans;
+  html {
+    color-scheme: dark;
   }
+
+  body {
+    @apply bg-navy-950 text-slate-100 font-sans antialiased selection:bg-teal-500/30 selection:text-teal-100;
+  }
+}
+
+/* Subtle industrial dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070b14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1a2642;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #243456;
 }

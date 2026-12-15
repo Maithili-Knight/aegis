@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -9,9 +10,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { assetsApi, sensorsApi } from "../api/services";
+import { assetsApi, sensorsApi, thresholdsApi } from "../api/services";
 import DataTable from "../components/ui/DataTable";
 import { EmptyState, ErrorState } from "../components/ui/States";
+import { useAuth } from "../context/AuthContext";
+import { useRealtimeRefresh } from "../context/RealtimeContext";
 
 const SENSOR_CHANNELS = [
   "PS1",
@@ -30,10 +33,13 @@ const SENSOR_CHANNELS = [
 ];
 
 export default function SensorsPage() {
+  const { hasRole } = useAuth();
+  const isAdmin = hasRole("ADMIN");
   const [assets, setAssets] = useState([]);
   const [selectedAssetId, setSelectedAssetId] = useState("");
   const [selectedSensor, setSelectedSensor] = useState("PS1");
   const [readings, setReadings] = useState([]);
+  const [effectiveThreshold, setEffectiveThreshold] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -64,12 +70,32 @@ export default function SensorsPage() {
         limit: 60,
       });
       setReadings(data);
+
+      if (isAdmin) {
+        try {
+          const eff = await thresholdsApi.getEffective(selectedAssetId);
+          const matched = (eff.effective_thresholds || []).find(
+            (item) => item.sensor_type === selectedSensor
+          );
+          setEffectiveThreshold(matched || null);
+        } catch {
+          setEffectiveThreshold(null);
+        }
+      } else {
+        setEffectiveThreshold(null);
+      }
     } catch (err) {
       setError(err.message || "Failed to load sensor readings.");
     } finally {
       setLoading(false);
     }
-  }, [selectedAssetId, selectedSensor]);
+  }, [selectedAssetId, selectedSensor, isAdmin]);
+
+  useRealtimeRefresh(["sensor.ingested"], (ev) => {
+    if (!selectedAssetId || Number(ev?.data?.asset_id) === Number(selectedAssetId)) {
+      loadTelemetry();
+    }
+  });
 
   useEffect(() => {
     loadTelemetry();
@@ -159,6 +185,50 @@ export default function SensorsPage() {
 
       {error ? <ErrorState message={error} onRetry={loadTelemetry} /> : null}
 
+      {isAdmin && effectiveThreshold && !effectiveThreshold.configured ? (
+        <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-red-100">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+            <span>
+              No active threshold configured for <strong>{selectedSensor}</strong> on this asset (
+              <code>{effectiveThreshold.reason}</code>). Incoming readings are flagged{" "}
+              <code>UNCONFIGURED</code> rather than normal.
+            </span>
+          </div>
+          <Link
+            to={`/thresholds?tab=coverage&asset_id=${selectedAssetId}`}
+            className="text-teal-300 hover:text-teal-200 font-medium shrink-0"
+          >
+            Configure Threshold →
+          </Link>
+        </div>
+      ) : null}
+
+      {isAdmin && effectiveThreshold?.configured && effectiveThreshold.threshold ? (
+        <div className="p-3 rounded-xl bg-navy-900 border border-navy-700 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+          <span>
+            Active Limit ({effectiveThreshold.source.replace(/_/g, " ")}):{" "}
+            <strong className="text-slate-100">
+              [{effectiveThreshold.threshold.min_value},{" "}
+              {effectiveThreshold.threshold.max_value}] {effectiveThreshold.threshold.unit}
+            </strong>{" "}
+            · Warn {effectiveThreshold.threshold.comparison_mode === "ABOVE" ? ">" : "<"}{" "}
+            <span className="text-amber-300">
+              {effectiveThreshold.threshold.warning_threshold}{" "}
+              {effectiveThreshold.threshold.unit}
+            </span>{" "}
+            · Crit {effectiveThreshold.threshold.comparison_mode === "ABOVE" ? "≥" : "≤"}{" "}
+            <span className="text-red-300">
+              {effectiveThreshold.threshold.critical_threshold}{" "}
+              {effectiveThreshold.threshold.unit}
+            </span>
+          </span>
+          <Link to="/thresholds" className="text-teal-300 hover:text-teal-200 font-medium">
+            Manage Thresholds →
+          </Link>
+        </div>
+      ) : null}
+
       <div className="bg-navy-900 border border-navy-700 rounded-xl p-5">
         <h3 className="text-sm font-semibold text-slate-200 mb-4">
           {selectedSensor} Time Series
@@ -181,7 +251,10 @@ export default function SensorsPage() {
                     borderColor: "#243456",
                     borderRadius: "8px",
                     fontSize: "12px",
+                    color: "#F1F5F9",
                   }}
+                  labelStyle={{ color: "#CBD5E1", fontWeight: 600 }}
+                  itemStyle={{ color: "#2DD4BF" }}
                 />
                 <Line
                   type="monotone"

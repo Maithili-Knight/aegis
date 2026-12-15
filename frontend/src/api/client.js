@@ -1,6 +1,7 @@
 import axios from "axios";
+import { clearStoredToken, getStoredToken, TOKEN_STORAGE_KEY } from "../utils/auth";
 
-export const TOKEN_STORAGE_KEY = "aegis_access_token";
+export { TOKEN_STORAGE_KEY };
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api",
@@ -11,7 +12,7 @@ const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  const token = getStoredToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -26,7 +27,14 @@ apiClient.interceptors.response.use(
     const isAuthAttempt = reqUrl.includes("/auth/login") || reqUrl.includes("/auth/register");
 
     if (status === 401 && !isAuthAttempt) {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      clearStoredToken();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("aegis:auth-expired", {
+            detail: { code: error?.response?.data?.error?.code || "UNAUTHORIZED" },
+          })
+        );
+      }
     }
 
     const message =

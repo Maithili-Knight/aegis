@@ -10,6 +10,7 @@ export default function DataTable({
   emptyTitle = "No records found",
   emptyDescription = "No entries match the current criteria.",
   onRowClick,
+  compact = false,
 }) {
   if (loading) {
     return (
@@ -27,6 +28,8 @@ export default function DataTable({
     return <EmptyState title={emptyTitle} description={emptyDescription} />;
   }
 
+  const cellPadding = compact ? "px-3 py-3" : "px-4 py-3";
+
   return (
     <div className="bg-navy-900 border border-navy-700 rounded-xl overflow-hidden">
       <div className="overflow-x-auto">
@@ -36,7 +39,9 @@ export default function DataTable({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 whitespace-nowrap"
+                  className={`${cellPadding} text-left text-xs font-semibold uppercase tracking-wider text-slate-400 ${
+                    col.thClassName || "whitespace-nowrap"
+                  }`}
                 >
                   {col.label}
                 </th>
@@ -55,7 +60,12 @@ export default function DataTable({
                 }
               >
                 {columns.map((col) => (
-                  <td key={col.key} className="px-4 py-3 text-slate-200 whitespace-nowrap">
+                  <td
+                    key={col.key}
+                    className={`${cellPadding} text-slate-200 align-top ${
+                      col.tdClassName || "whitespace-nowrap"
+                    }`}
+                  >
                     {col.render ? col.render(row) : row[col.key] ?? "—"}
                   </td>
                 ))}

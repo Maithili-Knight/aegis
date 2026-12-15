@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function RegisterPage() {
@@ -42,15 +41,24 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-navy-950 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-navy-900 border border-navy-700 rounded-2xl p-6 sm:p-8 shadow-xl">
+      <div className="w-full max-w-md bg-navy-900 border border-navy-700 rounded-2xl p-6 sm:p-8 shadow-2xl">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-300">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
+          <img
+            src="/aegis-emblem.png"
+            alt="AEGIS logo"
+            className="w-10 h-10 object-contain shrink-0"
+          />
           <div>
-            <h1 className="text-xl font-bold text-slate-100">AEGIS Registration</h1>
-            <p className="text-xs text-slate-400">Self-registration creates a TECHNICIAN account</p>
+            <h1 className="text-lg font-bold text-slate-100">AEGIS Account Registration</h1>
+            <p className="text-xs text-teal-300">
+              Predict failures. Explain risks. Prevent downtime.
+            </p>
           </div>
+        </div>
+
+        <div className="mb-5 p-3 rounded-lg bg-navy-950/70 border border-navy-800 text-xs text-slate-400">
+          Public registration provisions a <strong className="text-slate-200">TECHNICIAN</strong>{" "}
+          role account. Higher privileges require Administrator provisioning.
         </div>
 
         {createdUser ? (

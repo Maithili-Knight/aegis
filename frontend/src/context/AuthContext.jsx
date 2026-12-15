@@ -1,19 +1,31 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { TOKEN_STORAGE_KEY } from "../api/client";
 import { authApi } from "../api/services";
+import { clearStoredToken, getStoredToken, setStoredToken } from "../utils/auth";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY));
-  const [loading, setLoading] = useState(Boolean(localStorage.getItem(TOKEN_STORAGE_KEY)));
+  const [token, setToken] = useState(() => getStoredToken());
+  const [loading, setLoading] = useState(() => Boolean(getStoredToken()));
+  const [sessionNotice, setSessionNotice] = useState("");
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  const logout = useCallback((notice = "") => {
+    clearStoredToken();
     setToken(null);
     setUser(null);
+    if (typeof notice === "string" && notice) {
+      setSessionNotice(notice);
+    }
   }, []);
+
+  useEffect(() => {
+    const handleExpired = () => {
+      logout("Your session expired or is no longer valid. Please sign in again.");
+    };
+    window.addEventListener("aegis:auth-expired", handleExpired);
+    return () => window.removeEventListener("aegis:auth-expired", handleExpired);
+  }, [logout]);
 
   useEffect(() => {
     let active = true;
@@ -29,7 +41,7 @@ export function AuthProvider({ children }) {
         }
       } catch {
         if (active) {
-          logout();
+          logout("Your session expired or is no longer valid. Please sign in again.");
         }
       } finally {
         if (active) {
@@ -43,9 +55,18 @@ export function AuthProvider({ children }) {
     };
   }, [token, logout]);
 
-  const login = useCallback(async (email, password) => {
-    const data = await authApi.login({ email, password });
-    localStorage.setItem(TOKEN_STORAGE_KEY, data.access_token);
+  const login = useCallback(async (email, password, expectedRole, rememberMe = false) => {
+    const payload = {
+      email,
+      password,
+      remember_me: Boolean(rememberMe),
+    };
+    if (expectedRole) {
+      payload.expected_role = expectedRole;
+    }
+    const data = await authApi.login(payload);
+    setStoredToken(data.access_token, Boolean(data.remember_me ?? rememberMe));
+    setSessionNotice("");
     setToken(data.access_token);
     setUser(data.user);
     return data.user;
@@ -54,6 +75,10 @@ export function AuthProvider({ children }) {
   const register = useCallback(async (payload) => {
     const data = await authApi.register(payload);
     return data.user;
+  }, []);
+
+  const clearSessionNotice = useCallback(() => {
+    setSessionNotice("");
   }, []);
 
   const hasRole = useCallback(
@@ -72,6 +97,8 @@ export function AuthProvider({ children }) {
         token,
         loading,
         isAuthenticated: Boolean(user && token),
+        sessionNotice,
+        clearSessionNotice,
         login,
         register,
         logout,
