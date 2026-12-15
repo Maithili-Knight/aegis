@@ -6,6 +6,11 @@ if [ "${AUTO_MIGRATE:-true}" = "true" ]; then
     flask db upgrade
 fi
 
+if [ "${AUTO_SEED:-true}" = "true" ]; then
+    echo "Checking initial database seed..."
+    flask auto-seed
+fi
+
 if [ "${FLASK_ENV:-production}" = "development" ]; then
     exec flask run --host=0.0.0.0 --port=5000
 fi

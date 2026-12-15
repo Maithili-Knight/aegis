@@ -1,7 +1,16 @@
 import pytest
 
-from app.cli import seed_database, sync_seed_passwords
-from app.models import Alert, Asset, MaintenanceLog, SensorReading, User, WorkOrder
+from app.cli import seed_database, seed_demo_if_empty, sync_seed_passwords
+from app.models import (
+    Alert,
+    Asset,
+    MaintenanceLog,
+    Prediction,
+    SensorReading,
+    SensorThreshold,
+    User,
+    WorkOrder,
+)
 
 
 def test_seed_database_is_idempotent(app):
@@ -44,3 +53,28 @@ def test_seed_password_enforces_production_length_rule(app, monkeypatch):
     monkeypatch.setenv("SEED_ADMIN_PASSWORD", "short9chr")
     with pytest.raises(RuntimeError, match="at least 12 characters"):
         sync_seed_passwords()
+
+
+def test_auto_seed_populates_empty_database_and_skips_nonempty(app):
+    first = seed_demo_if_empty()
+    assert first["seeded"] is True
+    assert first["simulated_readings"] > 0
+    assert first["predictions_run"] == 2
+
+    assert User.query.count() == 3
+    assert Asset.query.count() == 3
+    assert SensorThreshold.query.count() == 18
+    assert Prediction.query.count() == 2
+    assert MaintenanceLog.query.count() == 2
+
+    pump1 = Asset.query.filter_by(asset_code="PUMP-HYD-001").first()
+    pump2 = Asset.query.filter_by(asset_code="PUMP-HYD-002").first()
+    pump3 = Asset.query.filter_by(asset_code="PUMP-HYD-003").first()
+    assert Prediction.query.filter_by(asset_id=pump1.id).count() == 1
+    assert Prediction.query.filter_by(asset_id=pump2.id).count() == 1
+    assert Prediction.query.filter_by(asset_id=pump3.id).count() == 0
+
+    readings_before = SensorReading.query.count()
+    second = seed_demo_if_empty()
+    assert second == {"seeded": False, "reason": "database_not_empty"}
+    assert SensorReading.query.count() == readings_before

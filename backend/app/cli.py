@@ -213,6 +213,108 @@ def seed_database() -> dict[str, int]:
     return created_counts
 
 
+def seed_demo_if_empty() -> dict[str, object]:
+    """Populate a complete demonstration state ONLY when the database is completely empty."""
+    if User.query.count() > 0 or Asset.query.count() > 0:
+        return {"seeded": False, "reason": "database_not_empty"}
+
+    import sys
+    from pathlib import Path
+
+    import numpy as np
+
+    repo_root = Path(__file__).resolve().parents[2]
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+
+    from app.services import (
+        ml_governance_service,
+        prediction_service,
+        sensor_service,
+        threshold_service,
+        work_order_service,
+    )
+    from simulator.sensor_simulator import build_asset_offsets, generate_cycle_readings
+
+    base_counts = seed_database()
+
+    admin = User.query.filter_by(email="admin@aegis.local").first()
+    tech = User.query.filter_by(email="tech@aegis.local").first()
+    pump1 = Asset.query.filter_by(asset_code="PUMP-HYD-001").first()
+    pump2 = Asset.query.filter_by(asset_code="PUMP-HYD-002").first()
+    wo1 = WorkOrder.query.filter_by(asset_id=pump2.id).first() if pump2 else None
+
+    if admin is not None and pump1 is not None:
+        threshold_service.create_threshold(
+            {
+                "asset_id": pump1.id,
+                "sensor_type": "VS1",
+                "unit": "mm/s",
+                "min_value": 0.483,
+                "max_value": 2.546,
+                "warning_threshold": 1.15,
+                "critical_threshold": 1.7,
+                "comparison_mode": "ABOVE",
+                "notes": "Initial per-asset vibration threshold override for critical Press Line A pump.",
+                "reason": "Auto-seeded per-asset vibration override for demonstration readiness.",
+            },
+            admin,
+        )
+
+    rng = np.random.default_rng(42)
+    now = utc_now()
+    simulated_count = 0
+    for asset_obj, mode, total_cycles in ((pump1, "NORMAL", 2), (pump2, "DEGRADING", 2)):
+        if asset_obj is None:
+            continue
+        offsets = build_asset_offsets(asset_obj.id, 42)
+        for cycle_idx in range(total_cycles):
+            readings, _ = generate_cycle_readings(
+                asset_id=asset_obj.id,
+                mode=mode,
+                cycle_index=cycle_idx,
+                total_cycles=total_cycles,
+                rng=rng,
+                asset_offsets=offsets,
+                now_utc=now - timedelta(minutes=(total_cycles - cycle_idx)),
+            )
+            res = sensor_service.ingest_sensor_data(
+                {
+                    "asset_id": asset_obj.id,
+                    "ingestion_id": f"autoseed-a{asset_obj.id}-{mode.lower()}-c{cycle_idx}",
+                    "source": f"simulator:{mode.lower()}",
+                    "readings": readings,
+                }
+            )
+            simulated_count += int(res.get("ingested_count", 0))
+
+    predictions_run = 0
+    for asset_obj in (pump1, pump2):
+        if asset_obj is not None:
+            prediction_service.run_prediction_for_asset(asset_obj.id)
+            predictions_run += 1
+
+    if wo1 is not None and tech is not None:
+        work_order_service.add_maintenance_log(
+            wo1.id,
+            {
+                "action_type": "REPAIR_ACTION",
+                "repair_action": "Inspected cooling loop bypass valve and oil return flow",
+                "notes": "Confirmed elevated oil temperature and seal bypass signature; replacement seal kit staged.",
+            },
+            tech,
+        )
+
+    ml_governance_service.ensure_baseline_model_registered()
+
+    return {
+        "seeded": True,
+        "base": base_counts,
+        "simulated_readings": simulated_count,
+        "predictions_run": predictions_run,
+    }
+
+
 def register_cli_commands(flask_app: Flask) -> None:
     """Register database initialization and seeding CLI commands."""
 
@@ -243,3 +345,12 @@ def register_cli_commands(flask_app: Flask) -> None:
         """Sync existing seeded user passwords from SEED_* environment variables."""
         updated = sync_seed_passwords()
         click.echo(f"Synced passwords for {updated} seeded user(s).")
+
+    @flask_app.cli.command("auto-seed")
+    def auto_seed_command() -> None:
+        """Automatically populate a complete demo state only if the database is empty."""
+        try:
+            result = seed_demo_if_empty()
+            click.echo(f"[auto-seed] Result: {result}")
+        except RuntimeError as exc:
+            click.echo(f"[auto-seed] Skipped: {exc}")

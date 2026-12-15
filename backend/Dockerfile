@@ -20,9 +20,10 @@ RUN addgroup --system app && adduser --system --ingroup app appuser
 COPY backend/requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 
-# Copy backend source and top-level ml package + trained model artifacts
+# Copy backend source, simulator, and top-level ml package + trained model artifacts
 COPY backend /app/backend
 COPY ml /app/ml
+COPY simulator /app/simulator
 
 RUN sed -i 's/\r$//' /app/backend/docker-entrypoint.sh \
     && chmod +x /app/backend/docker-entrypoint.sh \

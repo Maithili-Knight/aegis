@@ -35,6 +35,7 @@ services:
       AEGIS_ML_MODELS_DIR: /app/ml/models
       AEGIS_ML_MODEL_VERSION: ${AEGIS_ML_MODEL_VERSION:-v1.0.0}
       AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
+      AUTO_SEED: ${AUTO_SEED:-true}
     ports:
       - "${BACKEND_PORT:-5000}:5000"
     depends_on:

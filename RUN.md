@@ -47,11 +47,13 @@ docker compose ps
 docker compose exec backend flask db current
 ```
 
-### 3. Seed Demonstration Data (Idempotent)
-Creates the 3 role accounts, 3 sample pump assets, initial sensor readings, an open work order + log, and 17 UCI Dataset 447 `HYDRAULIC_PUMP` demo thresholds:
+### 3. Automatic & Manual Demonstration Seeding
+When `AUTO_SEED=true` (the default in `docker-compose.yml`), a **fresh empty database** automatically populates all 3 role accounts, 3 pumps (`PUMP-HYD-001..003`), simulated baseline readings, live ML/SHAP predictions, alerts, work orders, and UCI demo thresholds on first startup (`flask auto-seed`)—while skipping untouched if any users or assets already exist.
 
-```bash
-docker compose exec backend flask seed-db
+To run the base idempotent seed manually (or sync updated `.env` passwords):
+
+```powershell
+docker compose exec backend flask seed-db --sync-passwords
 ```
 
 ### 4. Access the Application
