@@ -3,6 +3,7 @@ from typing import Any, Optional
 from app.extensions import db
 from app.models.alert import VALID_ALERT_SEVERITIES, VALID_ALERT_STATUSES, Alert
 from app.services.asset_service import get_asset_or_404
+from app.services.realtime_service import emit_realtime_event
 from app.utils.datetime_utils import utc_now
 from app.utils.errors import APIError
 
@@ -120,4 +121,15 @@ def update_alert_status(alert_id: int, data: dict[str, Any]) -> Alert:
     alert.status = raw_status
     alert.updated_at = utc_now()
     db.session.commit()
+
+    emit_realtime_event(
+        "alert.updated",
+        {
+            "alert_id": alert.id,
+            "asset_id": alert.asset_id,
+            "alert_type": alert.alert_type,
+            "severity": alert.severity,
+            "status": alert.status,
+        },
+    )
     return alert

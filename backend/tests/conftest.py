@@ -3,6 +3,7 @@ import pytest
 from app import create_app
 from app.extensions import db
 from app.models import Asset, User
+from app.services.threshold_service import seed_demo_thresholds
 
 
 @pytest.fixture()
@@ -66,4 +67,5 @@ def sample_asset(app):
     )
     db.session.add(asset)
     db.session.commit()
+    seed_demo_thresholds(asset_type=asset.asset_type, actor_user_id=None)
     return asset

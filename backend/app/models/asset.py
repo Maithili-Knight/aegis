@@ -54,6 +54,12 @@ class Asset(db.Model):
         cascade="all, delete-orphan",
         lazy="select",
     )
+    thresholds = db.relationship(
+        "SensorThreshold",
+        back_populates="asset",
+        cascade="all, delete-orphan",
+        lazy="select",
+    )
 
     def to_dict(self) -> dict[str, Any]:
         return {

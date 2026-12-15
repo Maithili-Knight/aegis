@@ -7,31 +7,30 @@ from flask_migrate import upgrade
 
 from app.extensions import db
 from app.models import Alert, Asset, MaintenanceLog, SensorReading, User, WorkOrder
+from app.services.threshold_service import seed_demo_thresholds
 from app.utils.datetime_utils import utc_now
 
 
 def _seed_password(env_var: str) -> str:
-    value = os.getenv(env_var)
+    value = (os.getenv(env_var) or "").strip()
+    if current_app.config.get("ENV_NAME") == "production":
+        if not value:
+            raise RuntimeError(f"{env_var} must be set when seeding in production.")
+        lowered = value.lower()
+        if len(value) < 12 or "change-me" in lowered or "aegisdev" in lowered or "password" in lowered:
+            raise RuntimeError(
+                f"{env_var} must be at least 12 characters and not a placeholder value in production."
+            )
+        return value
     if value:
         return value
-    if current_app.config.get("ENV_NAME") == "production":
-        raise RuntimeError(f"{env_var} must be set when seeding in production.")
     # Local development/demo fallback only; override via environment variables.
     return "AegisDev#2026"
 
 
-def seed_database() -> dict[str, int]:
-    """Idempotently populate demonstration users, assets, readings, alerts, and work orders."""
-    created_counts = {
-        "users": 0,
-        "assets": 0,
-        "sensor_readings": 0,
-        "alerts": 0,
-        "work_orders": 0,
-        "maintenance_logs": 0,
-    }
-
-    demo_users = [
+def _demo_user_specs() -> list[tuple[str, str, str, str]]:
+    """Return seeded demonstration user tuples using validated environment passwords."""
+    return [
         ("Aegis Admin", "admin@aegis.local", "ADMIN", _seed_password("SEED_ADMIN_PASSWORD")),
         (
             "Maya Lin (Manager)",
@@ -46,6 +45,34 @@ def seed_database() -> dict[str, int]:
             _seed_password("SEED_TECHNICIAN_PASSWORD"),
         ),
     ]
+
+
+def sync_seed_passwords() -> int:
+    """Update existing seeded user password hashes from SEED_* environment variables."""
+    updated = 0
+    for _name, email, _role, raw_pw in _demo_user_specs():
+        user = User.query.filter_by(email=email).first()
+        if user is not None:
+            user.set_password(raw_pw)
+            updated += 1
+    if updated:
+        db.session.commit()
+    return updated
+
+
+def seed_database() -> dict[str, int]:
+    """Idempotently populate demonstration users, assets, readings, alerts, and work orders."""
+    created_counts = {
+        "users": 0,
+        "assets": 0,
+        "sensor_readings": 0,
+        "alerts": 0,
+        "work_orders": 0,
+        "maintenance_logs": 0,
+        "demo_thresholds": 0,
+    }
+
+    demo_users = _demo_user_specs()
 
     users_by_email: dict[str, User] = {}
     for name, email, role, raw_pw in demo_users:
@@ -180,6 +207,9 @@ def seed_database() -> dict[str, int]:
         created_counts["maintenance_logs"] += 1
 
     db.session.commit()
+    created_counts["demo_thresholds"] = seed_demo_thresholds(
+        asset_type="HYDRAULIC_PUMP", actor_user_id=None
+    )
     return created_counts
 
 
@@ -193,7 +223,23 @@ def register_cli_commands(flask_app: Flask) -> None:
         click.echo("Database migrations applied successfully.")
 
     @flask_app.cli.command("seed-db")
-    def seed_db_command() -> None:
+    @click.option(
+        "--sync-passwords",
+        is_flag=True,
+        default=False,
+        help="Also update existing seeded users' passwords from SEED_* environment variables.",
+    )
+    def seed_db_command(sync_passwords: bool) -> None:
         """Seed demonstration users, assets, readings, alerts, and work orders."""
         counts = seed_database()
+        if sync_passwords:
+            updated = sync_seed_passwords()
+            click.echo(f"Seed completed: {counts}; passwords synced: {updated}")
+            return
         click.echo(f"Seed completed: {counts}")
+
+    @flask_app.cli.command("sync-seed-passwords")
+    def sync_seed_passwords_command() -> None:
+        """Sync existing seeded user passwords from SEED_* environment variables."""
+        updated = sync_seed_passwords()
+        click.echo(f"Synced passwords for {updated} seeded user(s).")

@@ -1,5 +1,7 @@
+from datetime import timedelta
 from typing import Any, Optional
 
+from flask import current_app
 from flask_jwt_extended import create_access_token
 
 from app.extensions import db
@@ -49,27 +51,55 @@ def register_user(data: dict[str, Any], acting_user: Optional[User] = None) -> U
 
 
 def authenticate_user(data: dict[str, Any]) -> dict[str, Any]:
-    """Verify credentials and issue a signed JWT access token."""
+    """Verify credentials, enforce optional role selection match, and issue a signed JWT."""
     if not isinstance(data, dict):
         raise APIError("Request body must be a JSON object.", 400, "VALIDATION_ERROR")
 
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
+    raw_expected_role = data.get("expected_role")
+    remember_me = data.get("remember_me", False)
 
     if not email or not password:
         raise APIError("Email and password are required.", 400, "VALIDATION_ERROR")
+
+    if not isinstance(remember_me, bool):
+        raise APIError("remember_me must be a boolean.", 400, "VALIDATION_ERROR")
+
+    expected_role: Optional[str] = None
+    if raw_expected_role is not None and str(raw_expected_role).strip() != "":
+        expected_role = str(raw_expected_role).strip().upper()
+        if expected_role not in VALID_ROLES:
+            raise APIError(
+                f"Invalid selected role. Must be one of: {', '.join(VALID_ROLES)}.",
+                400,
+                "VALIDATION_ERROR",
+            )
 
     user = User.query.filter_by(email=email).first()
     if user is None or not user.check_password(password):
         raise APIError("Invalid email or password.", 401, "INVALID_CREDENTIALS")
 
+    if expected_role is not None and user.role != expected_role:
+        raise APIError(
+            "Authentication rejected: the selected role does not match your assigned account role.",
+            403,
+            "ROLE_MISMATCH",
+        )
+
+    default_expiry: timedelta = current_app.config["JWT_ACCESS_TOKEN_EXPIRES"]
+    expires_delta = timedelta(days=7) if remember_me else default_expiry
+
     access_token = create_access_token(
         identity=str(user.id),
         additional_claims={"role": user.role, "email": user.email},
+        expires_delta=expires_delta,
     )
     return {
         "access_token": access_token,
         "token_type": "Bearer",
+        "expires_in_seconds": int(expires_delta.total_seconds()),
+        "remember_me": remember_me,
         "user": user.to_dict(),
     }
 

@@ -16,6 +16,7 @@ from app.models.prediction import Prediction
 from app.models.sensor_reading import SensorReading
 from app.services.alert_service import create_or_update_alert
 from app.services.asset_service import get_asset_or_404
+from app.services.realtime_service import emit_realtime_event
 from app.utils.datetime_utils import utc_now
 from app.utils.errors import APIError
 from app.utils.sensor_specs import SENSOR_SPECS, parse_utc_timestamp
@@ -61,7 +62,7 @@ def _aggregate_db_readings_to_cycle_features(
     min_distinct_sensors: int,
     max_staleness_seconds: int,
     allow_stale: bool,
-) -> tuple[dict[str, Any], datetime, str, int]:
+) -> tuple[dict[str, Any], datetime, str, int, bool]:
     """Aggregate recent SensorReading rows from PostgreSQL/SQLAlchemy into 119 cycle stats."""
     readings = (
         SensorReading.query.filter_by(asset_id=asset_id)
@@ -79,8 +80,11 @@ def _aggregate_db_readings_to_cycle_features(
 
     grouped: dict[str, list[float]] = {}
     latest_ts = _as_utc(readings[0].timestamp)
+    contains_simulated = False
     for row in readings:
         grouped.setdefault(row.sensor_type, []).append(float(row.value))
+        if row.is_simulated:
+            contains_simulated = True
         ts = _as_utc(row.timestamp)
         if ts > latest_ts:
             latest_ts = ts
@@ -150,7 +154,7 @@ def _aggregate_db_readings_to_cycle_features(
     else:
         validity_status = "VALID"
 
-    return feature_dict, latest_ts, validity_status, len(readings)
+    return feature_dict, latest_ts, validity_status, len(readings), contains_simulated
 
 
 def _validate_direct_cycle_features(raw_features: dict[str, Any]) -> dict[str, Any]:
@@ -206,8 +210,9 @@ def run_prediction_for_asset(
             )
         data_validity_status = "STALE_DATA" if age_seconds > max_staleness else "VALID"
         history_count = 1
+        contains_simulated = False
     else:
-        feature_dict, reference_ts, data_validity_status, history_count = (
+        feature_dict, reference_ts, data_validity_status, history_count, contains_simulated = (
             _aggregate_db_readings_to_cycle_features(
                 asset_id=asset.id,
                 window_size=max(10, min(window_size, 5000)),
@@ -219,7 +224,9 @@ def run_prediction_for_asset(
         )
 
     models_dir = Path(current_app.config["ML_MODELS_DIR"])
-    model_version = current_app.config.get("ML_MODEL_VERSION")
+    from app.services.ml_governance_service import get_active_model_version_name
+
+    model_version = get_active_model_version_name() or current_app.config.get("ML_MODEL_VERSION")
 
     try:
         _ensure_ml_package_importable()
@@ -292,6 +299,7 @@ def run_prediction_for_asset(
 
     # Alert generation with duplicate prevention & conservative severe escalation
     alerts_created_or_updated: list[dict[str, Any]] = []
+    alert_emit_queue: list[tuple[Any, bool]] = []
     p_severe = float(probabilities.get("2", 0.0))
 
     if predicted_class == 2:
@@ -305,6 +313,7 @@ def run_prediction_for_asset(
             ),
         )
         alerts_created_or_updated.append({"alert_type": alert.alert_type, "created_new": created_new})
+        alert_emit_queue.append((alert, created_new))
     elif predicted_class == 1 or p_severe >= 0.30:
         sev = "HIGH" if p_severe >= 0.30 else "MEDIUM"
         alert, created_new = create_or_update_alert(
@@ -317,6 +326,7 @@ def run_prediction_for_asset(
             ),
         )
         alerts_created_or_updated.append({"alert_type": alert.alert_type, "created_new": created_new})
+        alert_emit_queue.append((alert, created_new))
 
     if anomaly_result["validation_passed"] and anomaly_result["is_anomaly"]:
         alert, created_new = create_or_update_alert(
@@ -326,6 +336,7 @@ def run_prediction_for_asset(
             description=anomaly_result["explanation"],
         )
         alerts_created_or_updated.append({"alert_type": alert.alert_type, "created_new": created_new})
+        alert_emit_queue.append((alert, created_new))
 
     # Keep active asset status synchronized unless asset is under maintenance/decommissioned
     if asset.status in ("OPERATIONAL", "WARNING", "CRITICAL"):
@@ -338,9 +349,37 @@ def run_prediction_for_asset(
 
     db.session.commit()
 
+    emit_realtime_event(
+        "prediction.generated",
+        {
+            "prediction_id": prediction.id,
+            "asset_id": asset.id,
+            "asset_code": asset.asset_code,
+            "predicted_class": predicted_class,
+            "predicted_condition": predicted_condition,
+            "health_score": float(health_score),
+            "is_anomaly": bool(anomaly_result["is_anomaly"]),
+            "model_version": shap_result["model_version"],
+        },
+    )
+    for alert_obj, is_new in alert_emit_queue:
+        emit_realtime_event(
+            "alert.created" if is_new else "alert.updated",
+            {
+                "alert_id": alert_obj.id,
+                "asset_id": asset.id,
+                "asset_code": asset.asset_code,
+                "alert_type": alert_obj.alert_type,
+                "severity": alert_obj.severity,
+                "status": alert_obj.status,
+            },
+        )
+
     return {
         "prediction": prediction.to_dict(include_explanation=True),
         "alerts_processed": alerts_created_or_updated,
+        "contains_simulated_readings": contains_simulated,
+        "telemetry_origin": "SIMULATED" if contains_simulated else "LIVE_OR_UPLOADED",
     }
 
 

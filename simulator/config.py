@@ -48,21 +48,21 @@ class SensorBaseline:
 
 
 # Sensor baselines grounded in UCI Dataset 447 (`internal_pump_leakage == 0` cycle means)
-# paired with physical bounds matching backend/app/utils/sensor_specs.py.
+# paired with verified UCI Dataset 447 min/max bounds for initial HYDRAULIC_PUMP demo thresholds.
 UCI_PUMP_SENSOR_BASELINES: dict[str, SensorBaseline] = {
-    "PS1": SensorBaseline("PS1", "bar", 159.09, 2.44, 0.0, 400.0, +6.5, 194.5),
-    "PS2": SensorBaseline("PS2", "bar", 107.92, 2.36, 0.0, 400.0, +5.0, 169.0),
-    "PS3": SensorBaseline("PS3", "bar", 1.84, 0.14, 0.0, 100.0, -0.35, 0.45),
-    "PS5": SensorBaseline("PS5", "bar", 9.16, 0.58, 0.0, 100.0, -0.25, 8.10),
-    "EPS1": SensorBaseline("EPS1", "W", 2467.50, 62.95, 0.0, 50000.0, +160.0, 2910.0),
-    "FS1": SensorBaseline("FS1", "l/min", 6.60, 0.38, 0.0, 500.0, -1.45, 1.45),
-    "FS2": SensorBaseline("FS2", "l/min", 9.65, 0.45, 0.0, 500.0, -0.40, 7.10),
-    "TS1": SensorBaseline("TS1", "C", 45.24, 2.20, -20.0, 200.0, +8.5, 59.8),
-    "TS2": SensorBaseline("TS2", "C", 50.37, 2.10, -20.0, 200.0, +7.5, 63.5),
-    "VS1": SensorBaseline("VS1", "mm/s", 0.605, 0.048, 0.0, 100.0, +0.28, 1.75),
-    "CE": SensorBaseline("CE", "%", 31.32, 3.50, 0.0, 100.0, -8.0, 16.5),
-    "CP": SensorBaseline("CP", "kW", 1.81, 0.28, 0.0, 100.0, -0.20, 1.15),
-    "SE": SensorBaseline("SE", "%", 59.16, 3.31, 0.0, 105.0, -16.0, 28.5),
+    "PS1": SensorBaseline("PS1", "bar", 159.09, 2.44, 133.13, 191.92, +6.5, 190.8),
+    "PS2": SensorBaseline("PS2", "bar", 107.92, 2.36, 0.0, 167.77, +5.0, 166.5),
+    "PS3": SensorBaseline("PS3", "bar", 1.84, 0.14, 0.0, 18.828, -0.35, 16.0),
+    "PS5": SensorBaseline("PS5", "bar", 9.16, 0.58, 8.318, 10.041, +0.25, 9.98),
+    "EPS1": SensorBaseline("EPS1", "W", 2467.50, 62.95, 2097.8, 2995.2, +160.0, 2940.0),
+    "FS1": SensorBaseline("FS1", "l/min", 6.60, 0.38, 0.0, 20.479, -1.45, 0.85),
+    "FS2": SensorBaseline("FS2", "l/min", 9.65, 0.45, 8.764, 10.453, -0.40, 8.80),
+    "TS1": SensorBaseline("TS1", "C", 45.24, 2.20, 34.984, 58.207, +8.5, 57.8),
+    "TS2": SensorBaseline("TS2", "C", 50.37, 2.10, 40.707, 62.176, +7.5, 61.5),
+    "VS1": SensorBaseline("VS1", "mm/s", 0.605, 0.048, 0.483, 2.546, +0.28, 1.95),
+    "CE": SensorBaseline("CE", "%", 31.32, 3.50, 17.042, 48.777, -8.0, 17.5),
+    "CP": SensorBaseline("CP", "kW", 1.81, 0.28, 1.016, 2.909, +0.40, 2.82),
+    "SE": SensorBaseline("SE", "%", 59.16, 3.31, 0.0, 100.6, -16.0, 18.5),
 }
 
 

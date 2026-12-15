@@ -31,7 +31,13 @@ class SensorReading(db.Model):
 
     asset = db.relationship("Asset", back_populates="sensor_readings")
 
+    @property
+    def is_simulated(self) -> bool:
+        src = (self.source or "").strip().lower()
+        return src.startswith(("simulator", "seed", "synthetic"))
+
     def to_dict(self) -> dict[str, Any]:
+        simulated = self.is_simulated
         return {
             "id": self.id,
             "asset_id": self.asset_id,
@@ -40,5 +46,7 @@ class SensorReading(db.Model):
             "unit": self.unit,
             "timestamp": to_utc_iso(self.timestamp),
             "source": self.source,
+            "is_simulated": simulated,
+            "telemetry_origin": "SIMULATED" if simulated else "LIVE_TELEMETRY",
             "ingestion_id": self.ingestion_id,
         }

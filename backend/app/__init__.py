@@ -9,7 +9,7 @@ from werkzeug.exceptions import HTTPException
 
 from app.cli import register_cli_commands
 from app.config import CONFIG_MAP, ProductionConfig
-from app.extensions import cors, db, jwt, migrate
+from app.extensions import cors, db, jwt, migrate, sock
 from app.routes import register_blueprints
 from app.utils.errors import APIError
 from app.utils.responses import api_error
@@ -53,6 +53,9 @@ def _init_extensions(app: Flask) -> None:
         resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}},
         supports_credentials=True,
     )
+    from app.routes import realtime as _realtime_routes  # noqa: F401
+
+    sock.init_app(app)
 
 
 def _register_sqlite_fk_pragma() -> None:

@@ -29,6 +29,7 @@ class Alert(db.Model):
     )
 
     asset = db.relationship("Asset", back_populates="alerts")
+    work_orders = db.relationship("WorkOrder", back_populates="alert", lazy="select")
 
     def to_dict(self) -> dict[str, Any]:
         return {

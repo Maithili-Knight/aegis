@@ -8,7 +8,7 @@ from app.models.alert import Alert
 from app.models.asset import VALID_ASSET_STATUSES, VALID_CRITICALITIES, Asset
 from app.models.maintenance_log import MaintenanceLog
 from app.models.prediction import Prediction
-from app.models.work_order import WorkOrder
+from app.models.work_order import ACTIVE_WORK_ORDER_STATUSES, WorkOrder
 from app.utils.datetime_utils import utc_now
 from app.utils.errors import APIError
 
@@ -228,7 +228,7 @@ def get_prioritized_assets() -> dict[str, Any]:
     )
     open_wo_counts = dict(
         db.session.query(WorkOrder.asset_id, func.count(WorkOrder.id))
-        .filter(WorkOrder.status.in_(("OPEN", "IN_PROGRESS")))
+        .filter(WorkOrder.status.in_(ACTIVE_WORK_ORDER_STATUSES))
         .group_by(WorkOrder.asset_id)
         .all()
     )
@@ -298,7 +298,22 @@ def get_prioritized_assets() -> dict[str, Any]:
             {
                 "asset": asset.to_dict(),
                 "risk_score": total_score,
+                "business_risk_score": total_score,
+                "business_score_type": "BUSINESS_RISK_INDEX_0_100",
                 "priority_tier": tier,
+                "model_scores": (
+                    {
+                        "predicted_leakage_class": pred.predicted_class,
+                        "predicted_condition": pred.predicted_condition,
+                        "class_probabilities": pred.class_probabilities,
+                        "derived_health_score": pred.health_score,
+                        "anomaly_score": pred.anomaly_score,
+                        "is_anomaly": pred.is_anomaly,
+                        "score_type": "UN_CALIBRATED_ML_MODEL_OUTPUTS",
+                    }
+                    if pred
+                    else None
+                ),
                 "latest_prediction": pred.to_dict(include_explanation=False) if pred else None,
                 "risk_breakdown": {
                     "condition_risk": condition_pts,
