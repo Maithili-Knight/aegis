@@ -10,8 +10,14 @@ Step-by-step instructions to run **AEGIS** using **Docker Compose + PostgreSQL 1
 - Docker Desktop (Windows/macOS) or Docker Engine + Docker Compose v2 (Linux)
 - Ports `5173` (Frontend Nginx), `5000` (Backend Flask API), and `5432` (PostgreSQL 16) available
 
+### 0. Clone the Repository (New Computer)
+```bash
+git clone https://github.com/Maithili-Knight/aegis.git
+cd aegis
+```
+
 ### 1. Create and Configure `.env`
-From the repository root (`d:\nectar ai\aegis`):
+From the cloned repository root (`aegis/`):
 
 ```powershell
 # PowerShell (Windows)
@@ -35,16 +41,16 @@ Replace every placeholder value in `.env` before starting (`FLASK_ENV=production
 > Never commit `.env` to Git (`.gitignore` excludes `.env`).
 
 ### 2. Build and Start Services
-```bash
-docker compose build
-docker compose up -d --wait
+```powershell
+docker compose up -d --build --wait
 ```
 
-Verify all containers (`aegis-postgres`, `aegis-backend`, `aegis-frontend`) are healthy and Alembic migrations reached head (`1fc9b025d758`):
+Verify all containers (`aegis-postgres`, `aegis-backend`, `aegis-frontend`) are healthy, Alembic migrations reached head (`748d057a13b1`), and `auto-seed` ran on first boot:
 
-```bash
+```powershell
 docker compose ps
 docker compose exec backend flask db current
+docker compose logs --tail=25 backend
 ```
 
 ### 3. Automatic & Manual Demonstration Seeding
